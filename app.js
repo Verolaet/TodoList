@@ -296,7 +296,7 @@ function metaHTML(t, kids) {
     const overdue = t.status !== 2 && t.due < toISO(new Date());
     parts.push(`<span class="chip${overdue ? ' overdue' : ''}">${ICON.cal}${esc(dueLabel(t.due))}</span>`);
   }
-  if (t.label && !t.parentId) parts.push(`<span class="chip">${ICON.tag}${esc(t.label)}</span>`);
+  if (t.label && !t.parentId) parts.push(`<span class="chip">${ICON.tag}${hl(t.label)}</span>`);
   if (kids && kids.length) parts.push(`<span class="chip">${ICON.subs}${kids.filter((k) => k.status === 2).length}/${kids.length}</span>`);
   return parts.length ? `<div class="meta">${parts.join('')}</div>` : '';
 }
@@ -306,27 +306,94 @@ function subHTML(k, canDrag) {
     ${canDrag ? `<span class="shandle handle" aria-hidden="true">${ICON.grip}</span>` : ''}
     ${checkHTML(k)}
     ${prioHTML(k)}
-    <div class="body" data-edit="${k.id}"><div class="title">${esc(k.title)}</div>${metaHTML(k)}</div>
+    <div class="body" data-edit="${k.id}"><div class="title">${hl(k.title)}</div>${metaHTML(k)}</div>
   </div></li>`;
 }
 
 function taskHTML(t, mode) {
-  const kids = childrenOf(t.id);
-  const isCollapsed = collapsed.has(t.id);
+  const allKids = childrenOf(t.id);
+  const searching = searchTerms.length > 0;
+  // Pendant une recherche : seulement les sous-tâches qui correspondent (toutes si la tâche elle-même correspond), toujours dépliées
+  const kids = searching && !taskMatches(t) ? allKids.filter(taskMatches) : allKids;
+  const isCollapsed = !searching && collapsed.has(t.id);
   const done = t.status === 2;
   const paused = t.status === 3;
-  const movable = !done && !paused; // les tâches terminées ou en pause ne se déplacent pas
+  // Les tâches terminées ou en pause ne se déplacent pas ; pendant une recherche, rien ne se déplace (liste incomplète)
+  const movable = !done && !paused && !searching;
   return `<li class="task${done ? ' is-done' : paused ? ' is-paused' : ''}" data-id="${t.id}">
     <div class="row">
       ${mode === 'custom' && movable ? `<span class="handle phandle" aria-hidden="true">${ICON.grip}</span>` : ''}
       ${checkHTML(t)}
       ${prioHTML(t)}
-      <div class="body" data-edit="${t.id}"><div class="title">${esc(t.title)}</div>${metaHTML(t, kids)}</div>
-      ${kids.length ? `<button type="button" class="toggle${isCollapsed ? '' : ' open'}" data-toggle="${t.id}" aria-label="Afficher ou masquer les sous-tâches">${ICON.chevron}</button>` : ''}
+      <div class="body" data-edit="${t.id}"><div class="title">${hl(t.title)}</div>${metaHTML(t, allKids)}</div>
+      ${kids.length && !searching ? `<button type="button" class="toggle${isCollapsed ? '' : ' open'}" data-toggle="${t.id}" aria-label="Afficher ou masquer les sous-tâches">${ICON.chevron}</button>` : ''}
     </div>
     ${kids.length && !isCollapsed ? `<ul class="subs" data-parent="${t.id}">${kids.map((k) => subHTML(k, movable)).join('')}</ul>` : ''}
   </li>`;
 }
+
+/* ---------- Recherche (loupe de la ligne Tri) ---------- */
+// Dans l'onglet ouvert, toutes étiquettes confondues ; titre des tâches et sous-tâches, et étiquette.
+// Sans tenir compte des majuscules ni des accents ; plusieurs mots : tous doivent être présents.
+let searchOpen = false;
+let searchTerms = []; // mots cherchés, déjà « repliés » (sans accents, en minuscules) ; vide = pas de filtre
+const COMBINING = new RegExp('[\\u0300-\\u036f]', 'g');
+const foldChar = (c) => c.normalize('NFD').replace(COMBINING, '').toLowerCase();
+const fold = (s) => [...String(s ?? '')].map(foldChar).join('');
+const taskMatches = (t) => {
+  const hay = fold(`${t.title} ${t.parentId ? '' : t.label || ''}`);
+  return searchTerms.every((w) => hay.includes(w));
+};
+// Texte échappé, avec les mots cherchés surlignés (<mark>) ; correspondance caractère par caractère malgré les accents
+function hl(text) {
+  const s = String(text ?? '');
+  if (!searchTerms.length) return esc(s);
+  const chars = [...s];
+  const map = [];
+  let folded = '';
+  chars.forEach((c, i) => { const f = foldChar(c); for (let j = 0; j < f.length; j++) map.push(i); folded += f; });
+  const marked = chars.map(() => false);
+  for (const w of searchTerms) {
+    for (let k = folded.indexOf(w); k !== -1; k = folded.indexOf(w, k + w.length)) {
+      for (let j = k; j < k + w.length; j++) marked[map[j]] = true;
+    }
+  }
+  let out = '';
+  let on = false;
+  chars.forEach((c, i) => {
+    if (marked[i] !== on) { out += marked[i] ? '<mark>' : '</mark>'; on = marked[i]; }
+    out += esc(c);
+  });
+  return out + (on ? '</mark>' : '');
+}
+function openSearch() {
+  searchOpen = true;
+  $('#toolbar').hidden = true;
+  $('#searchBar').hidden = false;
+  $('#searchInput').placeholder = `Rechercher dans ${spaceName(space)}…`;
+  $('#searchInput').focus();
+}
+// Fermée par le ✕, Échap, un changement d'onglet ou l'ajout d'une tâche ; jamais mémorisée (fermée au prochain démarrage)
+function closeSearch(rerender = true) {
+  if (!searchOpen) return;
+  searchOpen = false;
+  searchTerms = [];
+  $('#searchInput').value = '';
+  $('#searchBar').hidden = true;
+  $('#toolbar').hidden = false;
+  $('#searchCount').hidden = true;
+  if (rerender) render();
+}
+$('#searchBtn').addEventListener('click', openSearch);
+$('#searchClose').addEventListener('click', () => closeSearch());
+$('#searchInput').addEventListener('input', (e) => {
+  searchTerms = fold(e.target.value).split(/\s+/).filter(Boolean);
+  render();
+});
+$('#searchInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); closeSearch(); }
+  else if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } // ferme le clavier du téléphone, garde les résultats
+});
 
 // Ordre d'affichage des tâches parentes : la liste (selon le tri choisi), « En pause », puis « Terminées » (les plus récentes d'abord)
 function groupParents(parents, mode) {
@@ -411,27 +478,43 @@ function render() {
     : '';
   $('#labelsList').innerHTML = labels.map((l) => `<option value="${esc(l)}">`).join('');
 
+  // Recherche : ignore le filtre d'étiquette ; une tâche s'affiche si elle ou l'une de ses sous-tâches correspond
+  const searching = searchTerms.length > 0;
   let parents = inSpace.filter((t) => !t.parentId);
-  if (filter) parents = parents.filter((t) => t.label === filter);
+  if (searching) parents = parents.filter((t) => taskMatches(t) || childrenOf(t.id).some(taskMatches));
+  else if (filter) parents = parents.filter((t) => t.label === filter);
   const { active, paused, done } = groupParents(parents, mode);
+  // Pendant une recherche, « En pause » et « Terminées » sont dépliées (sans changer l'état mémorisé)
+  const pausedClosed = pausedCollapsed && !searching;
+  const doneClosed = doneCollapsed && !searching;
 
+  $('#searchCount').hidden = !searching;
+  if (searching) {
+    const n = parents.length;
+    $('#searchCount').textContent = n ? `${n} tâche${n > 1 ? 's' : ''} trouvée${n > 1 ? 's' : ''} dans ${spaceName(space)}`
+      : `Aucune tâche trouvée dans ${spaceName(space)}`;
+  }
   $('#activeList').innerHTML = active.map((t) => taskHTML(t, mode)).join('');
-  $('#emptyState').hidden = active.length > 0;
+  $('#activeCard').hidden = searching && active.length === 0;
+  $('#emptyState').hidden = active.length > 0 || searching;
   // Section « En pause » (repliable, état mémorisé sur l'appareil)
   $('#pausedSection').hidden = paused.length === 0;
   $('#pausedTitle').textContent = `En pause (${paused.length})`;
-  $('#pausedToggle').classList.toggle('open', !pausedCollapsed);
-  $('#pausedToggle').setAttribute('aria-expanded', String(!pausedCollapsed));
-  $('#pausedCard').hidden = pausedCollapsed;
-  $('#pausedList').innerHTML = pausedCollapsed ? '' : paused.map((t) => taskHTML(t, mode)).join('');
+  $('#pausedToggle').classList.toggle('open', !pausedClosed);
+  $('#pausedToggle').setAttribute('aria-expanded', String(!pausedClosed));
+  $('#pausedToggle').disabled = searching;
+  $('#pausedCard').hidden = pausedClosed;
+  $('#pausedList').innerHTML = pausedClosed ? '' : paused.map((t) => taskHTML(t, mode)).join('');
   $('#doneSection').hidden = done.length === 0;
   $('#doneTitle').textContent = `Terminées (${done.length})`;
-  $('#doneToggle').classList.toggle('open', !doneCollapsed);
-  $('#doneToggle').setAttribute('aria-expanded', String(!doneCollapsed));
-  $('#doneCard').hidden = doneCollapsed;
-  $('#doneList').innerHTML = doneCollapsed ? '' : done.map((t) => taskHTML(t, mode)).join('');
+  $('#doneToggle').classList.toggle('open', !doneClosed);
+  $('#doneToggle').setAttribute('aria-expanded', String(!doneClosed));
+  $('#doneToggle').disabled = searching;
+  $('#clearDoneBtn').hidden = searching; // il supprimerait aussi les terminées masquées par la recherche
+  $('#doneCard').hidden = doneClosed;
+  $('#doneList').innerHTML = doneClosed ? '' : done.map((t) => taskHTML(t, mode)).join('');
 
-  setupSortables(mode);
+  setupSortables(searching ? null : mode);
   if ($('#editor').open) renderSubsEditor();
 }
 
@@ -440,7 +523,7 @@ let sortables = [];
 function setupSortables(mode) {
   sortables.forEach((s) => s.destroy());
   sortables = [];
-  if (!window.Sortable) return;
+  if (!window.Sortable || !mode) return; // mode null : recherche en cours, pas de glisser-déposer
   const common = {
     animation: 150,
     delay: 0,
@@ -481,6 +564,7 @@ let swallowClickUntil = 0;
 
 $('#activeList').addEventListener('pointerdown', (e) => {
   if (swipe || dragging || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (searchTerms.length) return; // pendant une recherche, la tâche du dessus n'est pas forcément la vraie voisine
   if (e.target.closest('.handle')) return; // la poignée sert au glisser-déposer vertical
   const row = e.target.closest('.row');
   const li = row && row.parentElement;
@@ -583,6 +667,7 @@ function makeTopLevel(id) {
 
 /* ---------- Actions ---------- */
 function setSpace(s) {
+  closeSearch(false);
   space = s;
   localStorage.setItem('space', s);
   if (s !== 'demo') localStorage.setItem('lastSpace', s); // onglet retrouvé en fermant la démo
@@ -632,6 +717,7 @@ function addTask(text) {
     parentId: null, position: minPos - 1000, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), completedAt: null,
   }));
   if (due) toast(`Ajoutée — échéance : ${dueLabel(due).toLowerCase()}`);
+  closeSearch(); // la nouvelle tâche doit être visible, même si elle ne correspond pas à la recherche
   return true;
 }
 

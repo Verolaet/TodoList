@@ -86,6 +86,15 @@ Usage : Android (Chrome) + PC, tous deux en mode sombre. Répondre en français.
 - Cocher une tâche termine toutes ses sous-tâches (y compris en pause). L'inverse n'est pas automatique.
 - Terminées : barrées et en italique, regroupées en bas dans une section repliable « Terminées (n) » (repli mémorisé par appareil : `doneCollapsed`) ; bouton « Supprimer les terminées » (avec confirmation) qui supprime les tâches parentes terminées et leurs sous-tâches.
 - Tris : personnalisé (glisser-déposer, uniquement dans ce mode), par échéance, par priorité ; mémorisé par onglet.
+- Recherche (validée le 09/12/2026) : loupe au début de la ligne Tri ; un appui affiche le champ « Rechercher dans X… » à la place
+  de cette ligne (curseur dedans). Filtre au fil de la frappe, dans l'onglet ouvert, toutes étiquettes confondues (le filtre
+  d'étiquette est ignoré) ; cherche dans le titre des tâches et sous-tâches et dans l'étiquette ; sans majuscules ni accents ;
+  plusieurs mots : tous doivent être présents. Une tâche s'affiche si elle ou une de ses sous-tâches correspond (si seule la
+  sous-tâche correspond, seules les sous-tâches trouvées sont affichées sous la parente, dépliées). Mots surlignés (`<mark>`).
+  Compteur « N tâche(s) trouvée(s) dans X » / « Aucune tâche trouvée dans X ». « En pause » et « Terminées » dépliées le temps
+  de la recherche (état mémorisé inchangé, flèches inactives), « Supprimer les terminées » masqué. Pas de glisser-déposer ni de
+  glisser à droite/gauche pendant une recherche ; cocher, drapeau et fiche restent possibles. Fermée par ✕, Échap,
+  un changement d'onglet ou l'ajout d'une tâche ; jamais mémorisée. Entrée ferme le clavier en gardant les résultats.
 - Saisie rapide (validée par la touche Entrée, pas de bouton « + ») au clavier ou à la dictée (Web Speech API, fr-FR) ; reconnaissance des dates en français (`dateparse.js` : « demain », « pour vendredi », « le 25 », « 3 décembre », « dans 3 jours »…). Les nouvelles tâches sont ajoutées en haut.
 - Édition complète d'une tâche au clic (titre, statut, échéance, priorité, étiquette, sous-tâches).
   Fiche (validée le 19/11/2026) : barre fixe en haut ✕ (fermer sans enregistrer) · titre « Tâche »/« Sous-tâche » · 🗑 · ✓ Enregistrer,
@@ -157,6 +166,10 @@ Usage : Android (Chrome) + PC, tous deux en mode sombre. Répondre en français.
    les 6 nouvelles couleurs en clair et en sombre, Réglages en plein écran, déplacement d'une tâche, raccourci « Nouvelle tâche »
    (il peut falloir quelques jours pour que le téléphone remplace les 2 anciens raccourcis).
    Testé le 21/11/2026 avec la fausse base (PC 887 px, téléphone 360 et 375 px, clair et sombre).
+   En-tête (onglets sur leur ligne, puis sur 2 lignes) : validé sur le téléphone de Laetitia le 21/11/2026.
+2b. Valider la recherche (09/12/2026) sur le téléphone avec les vraies tâches Pro. Testée avec la fausse base (360 px, clair et sombre).
+2c. Export programmé par mail (demande du 09/12/2026) : Laetitia a choisi un script Google Apps Script dans son compte Google.
+   En attente de ses choix (fréquence, onglets, contenu, destinataire) avant d'écrire le script et le pas-à-pas.
 3. Valider sur Android (version du 19/11/2026) : fiche avec le clavier ouvert, poubelle + « Annuler », mode démo.
 4. Valider sur Android : dictée, appui long (mise en pause), glisser à gauche au doigt (seuil 48 px).
 5. Ajuster les couleurs en conditions réelles si besoin (rendu différent téléphone / PC).

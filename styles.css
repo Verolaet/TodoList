@@ -176,6 +176,17 @@ button.wide { width: 100%; margin: 8px 0; }
 .chip-btn { border: 0; white-space: nowrap; border-radius: 999px; padding: 5px 12px; background: var(--card); font-size: 14px; }
 .chip-btn.active { background: var(--accent); color: var(--on-accent); }
 
+/* ---------- Recherche (la loupe ouvre le champ à la place de la ligne Tri) ---------- */
+.toolbar .search-btn { flex: none; padding: 6px; margin-right: -4px; background: var(--card); color: var(--text); }
+.searchbar { display: flex; align-items: center; gap: 6px; margin: 12px 0 6px; padding: 0 2px 0 12px; background: var(--card); border: 2px solid var(--accent); border-radius: 12px; }
+.searchbar > svg { flex: none; color: var(--muted); }
+.searchbar input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 9px 0; font-size: 16px; outline: none; }
+.searchbar input::placeholder { color: var(--done); }
+.searchbar input::-webkit-search-cancel-button { display: none; } /* le ✕ de l'appli suffit */
+.searchbar .icon-btn { color: var(--text); }
+.search-count { margin: 0 4px 10px; font-size: 13px; color: var(--text); opacity: .85; }
+mark { background: color-mix(in srgb, var(--accent) 45%, transparent); color: inherit; font-weight: 600; border-radius: 3px; padding: 0 1px; }
+
 /* ---------- Liste ---------- */
 .list-card { padding: 2px 0; }
 .list { list-style: none; margin: 0; padding: 0; }

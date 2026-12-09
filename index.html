@@ -103,7 +103,11 @@
     </form>
     <p id="quickHint" class="hint" hidden></p>
 
-    <div class="toolbar">
+    <div class="toolbar" id="toolbar">
+      <!-- Recherche : la loupe ouvre le champ à la place de cette ligne (fermé par défaut, ne prend pas de place) -->
+      <button type="button" id="searchBtn" class="icon-btn search-btn" aria-label="Rechercher" title="Rechercher">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+      </button>
       <label class="sort">
         <span>Tri</span>
         <select id="sortSelect">
@@ -114,8 +118,16 @@
       </label>
       <div id="labelChips" class="chips"></div>
     </div>
+    <div id="searchBar" class="searchbar" role="search" hidden>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+      <input id="searchInput" type="search" placeholder="Rechercher…" enterkeyhint="search" autocomplete="off" aria-label="Rechercher dans l’onglet">
+      <button type="button" id="searchClose" class="icon-btn" aria-label="Fermer la recherche" title="Fermer la recherche">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p id="searchCount" class="search-count" role="status" hidden></p>
 
-    <section class="card list-card">
+    <section class="card list-card" id="activeCard">
       <ul id="activeList" class="list"></ul>
       <p id="emptyState" class="empty" hidden>Rien à faire ici pour l'instant.</p>
     </section>
